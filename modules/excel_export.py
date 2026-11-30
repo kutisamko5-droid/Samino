@@ -5,10 +5,10 @@ import pandas as pd
 def _auto_fit_columns(worksheet, df: pd.DataFrame) -> None:
     """Automaticky prispôsobí šírku stĺpcov podľa najdlhšieho textu."""
     for idx, col in enumerate(df.columns, start=1):
-        max_len = max(
-            df[col].astype(str).map(len).max() if not df.empty else 0,
-            len(str(col)),
-        )
+        max_len = len(str(col))
+        if not df.empty:
+            col_max = max(len(str(val)) for val in df[col].fillna(""))
+            max_len = max(max_len, col_max)
         col_letter = worksheet.cell(row=1, column=idx).column_letter
         worksheet.column_dimensions[col_letter].width = min(max_len + 4, 42)
 
