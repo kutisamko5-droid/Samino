@@ -8,6 +8,7 @@ from modules.data_validation import validate_inventory_data
 from modules.inventory_metrics import calculate_inventory_metrics
 from modules.abc_analysis import calculate_abc_analysis
 from modules.demand_trend import calculate_demand_trend
+from modules.xyz_analysis import calculate_xyz_analysis
 from modules.excel_export import build_excel_report
 
 # Nastavenie aplikácie
@@ -74,10 +75,11 @@ else:
         for warn in warnings:
             st.warning(warn)
 
-        # Výpočet metrík, ABC analýzy a trendu dopytu
+        # Výpočet metrík, ABC/XYZ analýzy a trendu dopytu
         df = calculate_inventory_metrics(df)
         df = calculate_abc_analysis(df)
         df = calculate_demand_trend(df)
+        df = calculate_xyz_analysis(df)
 
         if page == "Inventory Overview":
             total_value = df["stock_value"].sum()
@@ -93,10 +95,10 @@ else:
 
             st.divider()
             st.subheader("Prehľad skladových položiek")
-            st.dataframe(df, use_container_width=True)
+            st.dataframe(df, width="stretch")
 
         elif page == "Stock Analysis":
-            st.subheader("📊 Analýza zásob a ABC klasifikácia")
+            st.subheader("📊 Analýza zásob a ABC/XYZ klasifikácia")
 
             # Grafy vedľa seba
             chart_col1, chart_col2 = st.columns(2)
@@ -111,7 +113,7 @@ else:
                     labels={"category": "Kategória", "stock_value": "Hodnota (€)"},
                     text_auto=".2s"
                 )
-                st.plotly_chart(fig_cat, use_container_width=True)
+                st.plotly_chart(fig_cat, width="stretch")
 
             with chart_col2:
                 status_df = df.groupby("stock_status", as_index=False)["stock_value"].sum()
@@ -122,7 +124,24 @@ else:
                     title="Rozloženie kapitálu podľa stavu zásob",
                     hole=0.4
                 )
-                st.plotly_chart(fig_status, use_container_width=True)
+                st.plotly_chart(fig_status, width="stretch")
+
+            st.divider()
+
+            # ABC / XYZ 3x3 Matica
+            st.markdown("### 🧩 ABC / XYZ Matica (Hodnota vs. Stabilita dopytu)")
+            matrix_counts = pd.crosstab(df["abc_class"], df["xyz_class"]).reindex(
+                index=["A", "B", "C"], columns=["X", "Y", "Z"], fill_value=0
+            )
+            fig_matrix = px.imshow(
+                matrix_counts,
+                text_auto=True,
+                color_continuous_scale="Blues",
+                labels={"x": "XYZ (Stabilita dopytu)", "y": "ABC (Hodnota zásob)", "color": "Počet SKU"},
+                title="Počet produktov (SKU) v jednotlivých segmentoch"
+            )
+            st.plotly_chart(fig_matrix, width="stretch")
+            st.caption("AX = kľúčové stabilné produkty | CZ = nízka hodnota, chaotický predaj (kandidát na vyradenie)")
 
             st.divider()
 
@@ -145,7 +164,7 @@ else:
             ]
 
             display_cols = [
-                "sku", "product_name", "category", "abc_class", "demand_trend", "trend_pct",
+                "sku", "product_name", "category", "abc_class", "abc_xyz", "demand_trend", "trend_pct",
                 "stock_status", "stock_qty", "stock_value", "sales_90d", "days_of_supply", "annual_turnover"
             ]
             st.dataframe(
@@ -155,7 +174,7 @@ else:
                     "days_of_supply": "{:.1f} dní",
                     "annual_turnover": "{:.2f}x"
                 }, na_rep="∞"),
-                use_container_width=True
+                width="stretch"
             )
 
         elif page == "Recommendations":
@@ -213,7 +232,7 @@ else:
                         "safety_stock": "{:.0f}",
                         "order_cost": "€{:,.2f}"
                     }),
-                    use_container_width=True
+                    width="stretch"
                 )
 
                 # Export objednávky do CSV
@@ -240,5 +259,5 @@ else:
                     excess_df[excess_cols].style.format({
                         "stock_value": "€{:,.2f}"
                     }),
-                    use_container_width=True
+                    width="stretch"
                 )
