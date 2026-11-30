@@ -10,6 +10,7 @@ from modules.abc_analysis import calculate_abc_analysis
 from modules.demand_trend import calculate_demand_trend
 from modules.xyz_analysis import calculate_xyz_analysis
 from modules.excel_export import build_excel_report
+from modules.roi_simulator import calculate_roi_simulation
 
 # Nastavenie aplikácie
 st.set_page_config(
@@ -32,7 +33,7 @@ st.subheader("Inventory Intelligence Platform")
 st.sidebar.title("Navigation")
 page = st.sidebar.radio(
     "Sekcia",
-    ["Inventory Overview", "Stock Analysis", "Recommendations"],
+    ["Inventory Overview", "Stock Analysis", "Recommendations", "Cashflow & ROI"],
     label_visibility="collapsed"
 )
 
@@ -261,3 +262,58 @@ else:
                     }),
                     width="stretch"
                 )
+
+        elif page == "Cashflow & ROI":
+            st.subheader("💰 Cashflow & ROI Simulátor")
+            st.caption("Modeluj, koľko hotovosti vie firma uvoľniť zo skladu a aké tržby riskuje pri výpadkoch.")
+
+            c1, c2 = st.columns(2)
+            discount_pct = c1.slider("Zľava pri výpredaji Dead/Overstocku (%)", 0, 70, 30, 5) / 100.0
+            liquidation_rate = c2.slider("Odhadovaná úspešnosť výpredaja (%)", 10, 100, 60, 5) / 100.0
+
+            c3, c4 = st.columns(2)
+            gross_margin_pct = c3.slider("Priemerná hrubá marža firmy (%)", 5, 70, 25, 5) / 100.0
+            carrying_cost_pct = c4.slider("Ročné náklady na držanie zásob (%)", 5, 35, 20, 5) / 100.0
+
+            roi = calculate_roi_simulation(
+                df,
+                discount_pct=discount_pct,
+                liquidation_rate=liquidation_rate,
+                gross_margin_pct=gross_margin_pct,
+                carrying_cost_pct=carrying_cost_pct,
+            )
+
+            st.divider()
+
+            # Hlavné finančné KPI
+            m1, m2, m3, m4 = st.columns(4)
+            m1.metric("Uvoľnená hotovosť (Cash)", f"€{roi['cash_recovered']:,.2f}")
+            m2.metric("Ročná úspora na skladovaní", f"€{roi['annual_carrying_savings']:,.2f}")
+            m3.metric("Ohrozené tržby (výpadky)", f"€{roi['at_risk_revenue']:,.2f}")
+            m4.metric("Celkový finančný prínos", f"€{roi['total_financial_impact']:,.2f}")
+
+            st.divider()
+
+            # Graf finančného dopadu
+            impact_df = pd.DataFrame({
+                "Zdroj prínosu": [
+                    "Uvoľnená hotovosť (výpredaj)",
+                    "Úspora na skladovaní (rok)",
+                    "Zachránený zisk (prevencia výpadkov)"
+                ],
+                "Suma (€)": [
+                    roi["cash_recovered"],
+                    roi["annual_carrying_savings"],
+                    roi["at_risk_profit"]
+                ]
+            })
+            fig_roi = px.bar(
+                impact_df,
+                x="Zdroj prínosu",
+                y="Suma (€)",
+                text_auto=".2s",
+                title="Odhadovaný finančný dopad optimalizácie zásob (€)",
+                color="Zdroj prínosu"
+            )
+            fig_roi.update_layout(showlegend=False)
+            st.plotly_chart(fig_roi, width="stretch")
