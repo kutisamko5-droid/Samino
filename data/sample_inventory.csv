@@ -1,0 +1,11 @@
+sku,product_name,category,stock_qty,unit_cost,sales_30d,sales_90d,last_sale_date,lead_time_days,min_order_qty
+EL-1001,Istič 16A B 1-pólový,Elektrotechnika,420,3.80,180,520,2026-11-28,7,50
+EL-1002,Kábel CYKY-J 3x2.5 (100m),Elektrotechnika,35,68.50,42,115,2026-11-29,10,10
+EL-1003,Prúdový chránič 40A 30mA,Elektrotechnika,18,24.00,25,70,2026-11-27,14,10
+HV-2001,Guľový ventil 1" mosadz,HVAC a voda,650,7.20,12,35,2026-11-10,14,50
+HV-2002,Obehové čerpadlo 25-60,HVAC a voda,14,89.00,9,28,2026-11-25,21,5
+HV-2003,Expanzná nádoba 24L,HVAC a voda,85,29.50,0,0,2025-12-14,14,10
+PR-3001,Ložisko 6205-2RS,Priemyselné diely,1200,2.10,310,890,2026-11-29,5,100
+PR-3002,Klinový remeň 13x1250,Priemyselné diely,190,4.60,0,2,2026-08-03,10,20
+PR-3003,Hydraulická rýchlospojka 1/2",Priemyselné diely,8,11.40,22,64,2026-11-28,12,15
+ST-4001,Chemická kotva 300ml,Stavebniny,340,6.90,95,270,2026-11-29,7,24
