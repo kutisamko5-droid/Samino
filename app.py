@@ -7,6 +7,7 @@ from modules.data_loader import load_inventory_file, load_sample_data
 from modules.data_validation import validate_inventory_data
 from modules.inventory_metrics import calculate_inventory_metrics
 from modules.abc_analysis import calculate_abc_analysis
+from modules.demand_trend import calculate_demand_trend
 
 # Nastavenie aplikácie
 st.set_page_config(
@@ -72,9 +73,10 @@ else:
         for warn in warnings:
             st.warning(warn)
 
-        # Výpočet metrík a ABC analýzy
+        # Výpočet metrík, ABC analýzy a trendu dopytu
         df = calculate_inventory_metrics(df)
         df = calculate_abc_analysis(df)
+        df = calculate_demand_trend(df)
 
         if page == "Inventory Overview":
             total_value = df["stock_value"].sum()
@@ -142,11 +144,12 @@ else:
             ]
 
             display_cols = [
-                "sku", "product_name", "category", "abc_class", "stock_status",
-                "stock_qty", "stock_value", "sales_90d", "days_of_supply", "annual_turnover"
+                "sku", "product_name", "category", "abc_class", "demand_trend", "trend_pct",
+                "stock_status", "stock_qty", "stock_value", "sales_90d", "days_of_supply", "annual_turnover"
             ]
             st.dataframe(
                 filtered_df[display_cols].style.format({
+                    "trend_pct": "{:+.1f}%",
                     "stock_value": "€{:,.2f}",
                     "days_of_supply": "{:.1f} dní",
                     "annual_turnover": "{:.2f}x"
@@ -187,7 +190,7 @@ else:
                 st.success("Aktuálne netreba nič doobjednávať.")
             else:
                 order_cols = [
-                    "sku", "product_name", "abc_class", "stock_qty",
+                    "sku", "product_name", "abc_class", "demand_trend", "stock_qty",
                     "reorder_point", "safety_stock", "lead_time_days",
                     "recommended_order_qty", "order_cost"
                 ]
