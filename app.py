@@ -1,7 +1,6 @@
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-from modules.excel_export import build_excel_report
 from modules.column_mapper import apply_column_mapping
 from modules.recommendations import generate_recommendations
 from modules.data_loader import load_inventory_file, load_sample_data
@@ -9,6 +8,7 @@ from modules.data_validation import validate_inventory_data
 from modules.inventory_metrics import calculate_inventory_metrics
 from modules.abc_analysis import calculate_abc_analysis
 from modules.demand_trend import calculate_demand_trend
+from modules.excel_export import build_excel_report
 
 # Nastavenie aplikácie
 st.set_page_config(
@@ -184,14 +184,19 @@ else:
             k3.metric("Kapitál v Dead / Overstock", f"€{excess_df['stock_value'].sum():,.2f}")
 
             st.divider()
+
+            # Export kompletného Excel reportu
             excel_data = build_excel_report(rec_df, orders_df, excess_df)
-st.download_button(
-    label="📊 Stiahnuť kompletný Excel report (.xlsx)",
-    data=excel_data,
-    file_name="StockPilot_Report.xlsx",
-    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    type="primary"
-)
+            st.download_button(
+                label="📊 Stiahnuť kompletný Excel report (.xlsx)",
+                data=excel_data,
+                file_name="StockPilot_Report.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                type="primary"
+            )
+
+            st.divider()
+
             # 1. Nákupný plán
             st.markdown("### 🛒 Odporúčané objednávky")
             if orders_df.empty:
