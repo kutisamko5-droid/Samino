@@ -11,39 +11,43 @@ from modules.demand_trend import calculate_demand_trend
 from modules.xyz_analysis import calculate_xyz_analysis
 from modules.excel_export import build_excel_report
 from modules.roi_simulator import calculate_roi_simulation
+from modules.ui_styles import (
+    apply_custom_css,
+    render_header,
+    style_plotly_chart,
+    BRAND_COLORS,
+)
 
 # Nastavenie aplikácie
 st.set_page_config(
-    page_title="StockPilot",
+    page_title="StockPilot | Inventory Intelligence",
     page_icon="📦",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded",
 )
 
-# Skrytie ikoniek odkazov (anchor links) pri nadpisoch
-st.markdown(
-    "<style>[data-testid='stHeaderActionElements'] {display: none;}</style>",
-    unsafe_allow_html=True
-)
-
-# Hlavička
-st.title("📦 StockPilot")
-st.subheader("Inventory Intelligence Platform")
+# Aplikácia moderného B2B dizajnu a hlavičky
+apply_custom_css()
+render_header()
 
 # Bočný panel – navigácia a nahrávanie dát
-st.sidebar.title("Navigation")
+st.sidebar.markdown("### 🧭 Navigácia")
 page = st.sidebar.radio(
     "Sekcia",
     ["Inventory Overview", "Stock Analysis", "Recommendations", "Cashflow & ROI"],
-    label_visibility="collapsed"
+    label_visibility="collapsed",
 )
 
 st.sidebar.divider()
-st.sidebar.subheader("📂 Skladové dáta")
+st.sidebar.markdown("### 📂 Skladové dáta")
 uploaded_file = st.sidebar.file_uploader(
     "Nahraj CSV alebo Excel",
-    type=["csv", "xlsx", "xls"]
+    type=["csv", "xlsx", "xls"],
 )
-use_sample = st.sidebar.checkbox("Použiť testovacie dáta (sample_inventory.csv)", value=True)
+use_sample = st.sidebar.checkbox(
+    "Použiť testovacie dáta (sample_inventory.csv)",
+    value=True,
+)
 
 # Načítanie dát
 raw_df = None
@@ -57,8 +61,6 @@ elif use_sample:
         raw_df = load_sample_data()
     except FileNotFoundError:
         st.warning("Súbor `data/sample_inventory.csv` neexistuje. Vytvor ho alebo nahraj vlastný súbor.")
-
-st.divider()
 
 # Spracovanie a zobrazenie
 if raw_df is None:
@@ -94,12 +96,11 @@ else:
             col3.metric("Riziko výpadku (SKU)", f"{low_stock_count:,}")
             col4.metric("Dead Stock", f"€{dead_stock_value:,.2f}")
 
-            st.divider()
-            st.subheader("Prehľad skladových položiek")
+            st.markdown("### 📋 Prehľad skladových položiek")
             st.dataframe(df, width="stretch")
 
         elif page == "Stock Analysis":
-            st.subheader("📊 Analýza zásob a ABC/XYZ klasifikácia")
+            st.markdown("### 📊 Analýza zásob a ABC/XYZ klasifikácia")
 
             # Grafy vedľa seba
             chart_col1, chart_col2 = st.columns(2)
@@ -112,9 +113,10 @@ else:
                     y="stock_value",
                     title="Hodnota zásob podľa kategórie (€)",
                     labels={"category": "Kategória", "stock_value": "Hodnota (€)"},
-                    text_auto=".2s"
+                    text_auto=".2s",
+                    color_discrete_sequence=[BRAND_COLORS[0]],
                 )
-                st.plotly_chart(fig_cat, width="stretch")
+                st.plotly_chart(style_plotly_chart(fig_cat), width="stretch")
 
             with chart_col2:
                 status_df = df.groupby("stock_status", as_index=False)["stock_value"].sum()
@@ -123,9 +125,10 @@ else:
                     names="stock_status",
                     values="stock_value",
                     title="Rozloženie kapitálu podľa stavu zásob",
-                    hole=0.4
+                    hole=0.45,
+                    color_discrete_sequence=BRAND_COLORS,
                 )
-                st.plotly_chart(fig_status, width="stretch")
+                st.plotly_chart(style_plotly_chart(fig_status), width="stretch")
 
             st.divider()
 
@@ -138,10 +141,14 @@ else:
                 matrix_counts,
                 text_auto=True,
                 color_continuous_scale="Blues",
-                labels={"x": "XYZ (Stabilita dopytu)", "y": "ABC (Hodnota zásob)", "color": "Počet SKU"},
-                title="Počet produktov (SKU) v jednotlivých segmentoch"
+                labels={
+                    "x": "XYZ (Stabilita dopytu)",
+                    "y": "ABC (Hodnota zásob)",
+                    "color": "Počet SKU",
+                },
+                title="Počet produktov (SKU) v jednotlivých segmentoch",
             )
-            st.plotly_chart(fig_matrix, width="stretch")
+            st.plotly_chart(style_plotly_chart(fig_matrix), width="stretch")
             st.caption("AX = kľúčové stabilné produkty | CZ = nízka hodnota, chaotický predaj (kandidát na vyradenie)")
 
             st.divider()
@@ -151,12 +158,12 @@ else:
             selected_abc = filter_col1.multiselect(
                 "Filtrovať podľa ABC triedy",
                 options=["A", "B", "C"],
-                default=["A", "B", "C"]
+                default=["A", "B", "C"],
             )
             selected_status = filter_col2.multiselect(
                 "Filtrovať podľa stavu zásob",
                 options=df["stock_status"].unique().tolist(),
-                default=df["stock_status"].unique().tolist()
+                default=df["stock_status"].unique().tolist(),
             )
 
             filtered_df = df[
@@ -169,33 +176,42 @@ else:
                 "stock_status", "stock_qty", "stock_value", "sales_90d", "days_of_supply", "annual_turnover"
             ]
             st.dataframe(
-                filtered_df[display_cols].style.format({
-                    "trend_pct": "{:+.1f}%",
-                    "stock_value": "€{:,.2f}",
-                    "days_of_supply": "{:.1f} dní",
-                    "annual_turnover": "{:.2f}x"
-                }, na_rep="∞"),
-                width="stretch"
+                filtered_df[display_cols].style.format(
+                    {
+                        "trend_pct": "{:+.1f}%",
+                        "stock_value": "€{:,.2f}",
+                        "days_of_supply": "{:.1f} dní",
+                        "annual_turnover": "{:.2f}x",
+                    },
+                    na_rep="∞",
+                ),
+                width="stretch",
             )
 
         elif page == "Recommendations":
-            st.subheader("🎯 Inteligentné odporúčania a nákupný plán")
+            st.markdown("### 🎯 Inteligentné odporúčania a nákupný plán")
 
             # Parametre simulácie
             sim_col1, sim_col2 = st.columns(2)
             safety_pct = sim_col1.slider(
                 "Bezpečnostná rezerva (Safety Stock % z dodacej lehoty)",
-                min_value=10, max_value=100, value=30, step=5
+                min_value=10, max_value=100, value=30, step=5,
             ) / 100.0
             cover_days = sim_col2.slider(
                 "Cieľové pokrytie skladu po objednaní (dni)",
-                min_value=14, max_value=90, value=30, step=5
+                min_value=14, max_value=90, value=30, step=5,
             )
 
-            rec_df = generate_recommendations(df, safety_buffer_pct=safety_pct, target_cover_days=cover_days)
+            rec_df = generate_recommendations(
+                df,
+                safety_buffer_pct=safety_pct,
+                target_cover_days=cover_days,
+            )
 
             orders_df = rec_df[rec_df["recommended_order_qty"] > 0].copy()
-            excess_df = rec_df[rec_df["stock_status"].isin(["Dead Stock", "Overstock (Nadmerná zásoba)"])].copy()
+            excess_df = rec_df[
+                rec_df["stock_status"].isin(["Dead Stock", "Overstock (Nadmerná zásoba)"])
+            ].copy()
 
             # KPI karty pre odporúčania
             k1, k2, k3 = st.columns(3)
@@ -212,7 +228,7 @@ else:
                 data=excel_data,
                 file_name="StockPilot_Report.xlsx",
                 mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                type="primary"
+                type="primary",
             )
 
             st.divider()
@@ -228,12 +244,14 @@ else:
                     "recommended_order_qty", "order_cost"
                 ]
                 st.dataframe(
-                    orders_df[order_cols].style.format({
-                        "reorder_point": "{:.0f}",
-                        "safety_stock": "{:.0f}",
-                        "order_cost": "€{:,.2f}"
-                    }),
-                    width="stretch"
+                    orders_df[order_cols].style.format(
+                        {
+                            "reorder_point": "{:.0f}",
+                            "safety_stock": "{:.0f}",
+                            "order_cost": "€{:,.2f}",
+                        }
+                    ),
+                    width="stretch",
                 )
 
                 # Export objednávky do CSV
@@ -242,7 +260,7 @@ else:
                     label="⬇️ Stiahnuť nákupný plán (CSV)",
                     data=csv_export,
                     file_name="stockpilot_purchase_order.csv",
-                    mime="text/csv"
+                    mime="text/csv",
                 )
 
             st.divider()
@@ -257,14 +275,16 @@ else:
                     "stock_qty", "stock_value", "sales_90d", "action"
                 ]
                 st.dataframe(
-                    excess_df[excess_cols].style.format({
-                        "stock_value": "€{:,.2f}"
-                    }),
-                    width="stretch"
+                    excess_df[excess_cols].style.format(
+                        {
+                            "stock_value": "€{:,.2f}",
+                        }
+                    ),
+                    width="stretch",
                 )
 
         elif page == "Cashflow & ROI":
-            st.subheader("💰 Cashflow & ROI Simulátor")
+            st.markdown("### 💰 Cashflow & ROI Simulátor")
             st.caption("Modeluj, koľko hotovosti vie firma uvoľniť zo skladu a aké tržby riskuje pri výpadkoch.")
 
             c1, c2 = st.columns(2)
@@ -295,25 +315,28 @@ else:
             st.divider()
 
             # Graf finančného dopadu
-            impact_df = pd.DataFrame({
-                "Zdroj prínosu": [
-                    "Uvoľnená hotovosť (výpredaj)",
-                    "Úspora na skladovaní (rok)",
-                    "Zachránený zisk (prevencia výpadkov)"
-                ],
-                "Suma (€)": [
-                    roi["cash_recovered"],
-                    roi["annual_carrying_savings"],
-                    roi["at_risk_profit"]
-                ]
-            })
+            impact_df = pd.DataFrame(
+                {
+                    "Zdroj prínosu": [
+                        "Uvoľnená hotovosť (výpredaj)",
+                        "Úspora na skladovaní (rok)",
+                        "Zachránený zisk (prevencia výpadkov)",
+                    ],
+                    "Suma (€)": [
+                        roi["cash_recovered"],
+                        roi["annual_carrying_savings"],
+                        roi["at_risk_profit"],
+                    ],
+                }
+            )
             fig_roi = px.bar(
                 impact_df,
                 x="Zdroj prínosu",
                 y="Suma (€)",
                 text_auto=".2s",
                 title="Odhadovaný finančný dopad optimalizácie zásob (€)",
-                color="Zdroj prínosu"
+                color="Zdroj prínosu",
+                color_discrete_sequence=[BRAND_COLORS[0], BRAND_COLORS[2], BRAND_COLORS[3]],
             )
             fig_roi.update_layout(showlegend=False)
-            st.plotly_chart(fig_roi, width="stretch")
+            st.plotly_chart(style_plotly_chart(fig_roi), width="stretch")
